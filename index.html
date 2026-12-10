@@ -28,9 +28,21 @@ h1 .f{color:var(--fire)}h1 .w{color:var(--water)}
 .chips{display:flex;flex-wrap:wrap;gap:6px;flex:1}
 .chip{border:1px solid var(--line);border-radius:99px;padding:4px 12px;font-size:14px;font-weight:700;background:var(--card);white-space:nowrap}
 .chip i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px;vertical-align:0}
+.tools{display:flex;gap:6px}
+.ib{width:44px;height:44px;border-radius:12px;border:2px solid var(--line);background:var(--card);color:var(--ink);cursor:pointer;display:grid;place-items:center;padding:0}
+.ib svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.ib svg path:first-child{fill:none}
+.ib .off{display:none}.ib[aria-pressed=false] .off{display:inline}.ib[aria-pressed=false] .on{display:none}.ib[aria-pressed=false]{color:var(--mut)}
+.ib:focus-visible{outline:3px solid var(--water);outline-offset:2px}
+.wrap:fullscreen,.wrap.fs{max-width:none;width:100%;height:100%;margin:0;padding:8px;background:var(--bg);display:flex;flex-direction:column}
+.wrap.fs{position:fixed;inset:0;z-index:1000}
+.wrap:fullscreen .frame,.wrap.fs .frame{flex:1;min-height:0;display:grid;place-items:center;padding:6px}
+.wrap:fullscreen .help,.wrap.fs .help{display:none}
+.wrap:fullscreen .bar,.wrap.fs .bar{margin-bottom:6px}
+.wrap:fullscreen .pad,.wrap.fs .pad{margin-top:6px}
 </style>
 <div class="wrap">
-<div class="bar"><h1><span class="f">Brasa</span> y <span class="w">Gota</span></h1><div class="chips" id="chips"></div><button class="btn" id="bRestart" hidden>Reiniciar (R)</button><button class="btn" id="bMenu" hidden>Menú</button></div>
+<div class="bar"><h1><span class="f">Brasa</span> y <span class="w">Gota</span></h1><div class="chips" id="chips"></div><div class="tools"><button class="ib" id="bSfx" aria-pressed="true" title="Sonido (S)" aria-label="Sonido"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12"/><path class="off" d="M16 9l6 6M22 9l-6 6"/></svg></button><button class="ib" id="bMus" aria-pressed="true" title="Música (M)" aria-label="Música"><svg viewBox="0 0 24 24"><path d="M9 18V6l11-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="17.5" cy="16" r="2.5"/><path class="off" d="M3 3l18 18"/></svg></button><button class="ib" id="bFs" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg viewBox="0 0 24 24"><path class="on" d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/><path class="off" d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg></button></div><button class="btn" id="bRestart" hidden>Reiniciar (R)</button><button class="btn" id="bMenu" hidden>Menú</button></div>
 
 <style>
 .frame{position:relative;border-radius:18px;padding:10px;background:linear-gradient(160deg,#5a4b41,#2a221d);box-shadow:0 18px 40px -18px #000a,inset 0 2px 0 #ffffff22}
@@ -89,7 +101,7 @@ kbd{font:700 13px Nunito,sans-serif;border:1px solid var(--line);border-bottom-w
 @media (pointer:coarse){.pad{display:flex}}
 </style>
 <div class="pad"><div><button id="tl" aria-label="Izquierda">◀</button><button id="tr" aria-label="Derecha">▶</button></div><button id="tj" aria-label="Saltar">▲</button></div>
-<div class="help" id="help"><span>En línea: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> o <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd></span><span>Mismo teclado: Brasa <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> · Gota <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd></span><span><kbd>R</kbd> reinicia el nivel</span></div>
+<div class="help" id="help"><span>En línea: <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd> o <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd></span><span>Mismo teclado: Brasa <kbd>A</kbd> <kbd>D</kbd> <kbd>W</kbd> · Gota <kbd>←</kbd> <kbd>→</kbd> <kbd>↑</kbd></span><span><kbd>R</kbd> reinicia · <kbd>M</kbd> música · <kbd>F</kbd> pantalla completa</span></div>
 </div>
 
 <script src="peerjs.min.js"></script>
@@ -150,7 +162,7 @@ function ctl(k){const K=keys;
  return{l:K.KeyA||K.ArrowLeft||tl,r:K.KeyD||K.ArrowRight||tr,j:K.KeyW||K.ArrowUp||K.Space||tj}}
 
 let ac=null;
-function snd(f,d=.12,type='square',v=.04,to=0){try{ac=ac||new AudioContext();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
+function snd(f,d=.12,type='square',v=.04,to=0){if(!sfxOn)return;try{ac=ac||new AudioContext();const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);if(to)o.frequency.exponentialRampToValueAtTime(to,t+d);g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d)}catch(e){}}
 function burst(x,y,c,n,sp=3){for(let i=0;i<n;i++){const a=Math.random()*6.28,v=Math.random()*sp;parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-1,life:30+Math.random()*25,c,r:1.5+Math.random()*2})}}
 
 function die(k,remote){const p=P[k];burst(p.x+8,p.y+14,k=='f'?'#ffb02e':'#7fe0ff',36,4);snd(160,.45,'sawtooth',.05,40);shake=12;deadT=performance.now();
@@ -294,11 +306,42 @@ $('bMenu').onclick=pause;
 
 const block=['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'];
 addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;keys[e.code]=true;if(playing&&block.includes(e.code))e.preventDefault();
- if(e.code=='KeyR'&&playing&&!deadT&&!doneT){const k=locKeys()[0];if(k)die(k)}if(e.code=='Escape'&&playing)$('ovMsg').hidden?pause():$('ovMsg').hidden=true});
+ if(e.code=='KeyR'&&playing&&!deadT&&!doneT){const k=locKeys()[0];if(k)die(k)}if(e.code=='Escape'&&playing&&!document.fullscreenElement)$('ovMsg').hidden?pause():$('ovMsg').hidden=true});
 addEventListener('keyup',e=>{keys[e.code]=false});
 addEventListener('blur',()=>{keys={};tl=tr=tj=0});
 for(const [id,set] of[['tl',v=>tl=v],['tr',v=>tr=v],['tj',v=>tj=v]]){const b=$(id);b.addEventListener('pointerdown',e=>{e.preventDefault();set(1)});for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>set(0))}
 
+let sfxOn=true,musOn=true;try{sfxOn=localStorage.getItem('bg-sfx')!=='0';musOn=localStorage.getItem('bg-mus')!=='0'}catch(e){}
+const N=n=>440*Math.pow(2,(n-69)/12);
+// Melodía original: 4 compases en La menor (La-Fa-Do-Sol), corcheas a 112 bpm
+const MEL=[76,0,72,69,0,72,76,79, 77,0,76,72,0,69,72,0, 79,0,76,72,0,76,79,81, 79,0,74,71,0,74,79,0,
+ 81,0,79,76,0,72,76,0, 77,0,76,74,0,72,69,0, 72,0,74,76,0,79,76,72, 74,0,71,67,0,71,74,0];
+const BAS=[45,41,48,43,45,41,48,43];
+let mg=null,mStep=0,mNext=0,mTimer=null;
+function musTick(){if(!ac||!musOn)return;const sp=60/112/2;
+ while(mNext<ac.currentTime+.25){const st=mStep%64,t=mNext,n=MEL[st];
+  if(n){const o=ac.createOscillator(),g=ac.createGain();o.type='triangle';o.frequency.value=N(n);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(.5,t+.01);g.gain.exponentialRampToValueAtTime(.001,t+sp*1.6);o.connect(g).connect(mg);o.start(t);o.stop(t+sp*1.7)}
+  const b=BAS[Math.floor(st/8)]+(st%2?12:0),o2=ac.createOscillator(),g2=ac.createGain();o2.type='square';o2.frequency.value=N(b-12);g2.gain.setValueAtTime(.12,t);g2.gain.exponentialRampToValueAtTime(.001,t+sp*.9);o2.connect(g2).connect(mg);o2.start(t);o2.stop(t+sp);
+  if(st%4==2){const len=Math.floor(ac.sampleRate*.04),buf=ac.createBuffer(1,len,ac.sampleRate),d=buf.getChannelData(0);for(let i=0;i<len;i++)d[i]=(Math.random()*2-1)*(1-i/len);const src=ac.createBufferSource(),g3=ac.createGain();src.buffer=buf;g3.gain.value=.08;src.connect(g3).connect(mg);src.start(t)}
+  mNext+=sp;mStep++}}
+function musStart(){if(!musOn)return;try{ac=ac||new AudioContext();if(ac.state==='suspended')ac.resume();if(!mg){mg=ac.createGain();mg.gain.value=.07;mg.connect(ac.destination)}
+ if(!mTimer){mNext=ac.currentTime+.1;mTimer=setInterval(musTick,90);musTick()}}catch(e){}}
+function musStop(){if(mTimer){clearInterval(mTimer);mTimer=null}}
+function setSfx(v){sfxOn=v;$('bSfx').setAttribute('aria-pressed',v);try{localStorage.setItem('bg-sfx',v?'1':'0')}catch(e){}}
+function setMus(v){musOn=v;$('bMus').setAttribute('aria-pressed',v);try{localStorage.setItem('bg-mus',v?'1':'0')}catch(e){}if(v)musStart();else musStop()}
+setSfx(sfxOn);setMus(musOn);
+$('bSfx').onclick=()=>setSfx(!sfxOn);$('bMus').onclick=()=>setMus(!musOn);
+addEventListener('pointerdown',musStart,{capture:true});addEventListener('keydown',musStart,{capture:true});
+document.addEventListener('visibilitychange',()=>{if(!ac)return;if(document.hidden)ac.suspend().catch(()=>{});else ac.resume().catch(()=>{})});
+const wrap=document.querySelector('.wrap'),frame=document.querySelector('.frame');
+const isFs=()=>!!(document.fullscreenElement||document.webkitFullscreenElement)||wrap.classList.contains('fs');
+function fit(){if(isFs()){const r=frame.getBoundingClientRect(),w=Math.max(100,Math.min(r.width-12,(r.height-12)*4/3));cv.style.width=w+'px'}else cv.style.width='';$('bFs').setAttribute('aria-pressed',isFs()?'false':'true');$('bFs').title=isFs()?'Salir de pantalla completa (F)':'Pantalla completa (F)'}
+function toggleFs(){if(isFs()){if(wrap.classList.contains('fs'))wrap.classList.remove('fs');else(document.exitFullscreen||document.webkitExitFullscreen).call(document)?.catch?.(()=>{});setTimeout(fit,60);return}
+ const req=wrap.requestFullscreen||wrap.webkitRequestFullscreen;let p=null;try{p=req&&req.call(wrap)}catch(e){p=null}
+ const fb=()=>{wrap.classList.add('fs');setTimeout(fit,60)};if(!req)fb();else if(p&&p.catch)p.then(()=>{try{screen.orientation?.lock?.('landscape').catch(()=>{})}catch(e){}}).catch(fb);setTimeout(fit,120)}
+$('bFs').onclick=toggleFs;
+document.addEventListener('fullscreenchange',fit);document.addEventListener('webkitfullscreenchange',fit);addEventListener('resize',fit);
+addEventListener('keydown',e=>{if(e.target.tagName=='INPUT')return;if(e.code=='KeyF')toggleFs();else if(e.code=='KeyM')setMus(!musOn);else if(e.code=='KeyS'&&!(playing&&mode=='local'))setSfx(!sfxOn)});
 L=build(0);reset();P.f.on=P.w.on=true;chips();requestAnimationFrame(loop);
 function makeRoom(code,host){return new Promise((res,rej)=>{
  const id='brasaygota-'+code.toLowerCase();let mine={},theirs=null,conn=null,ok=false,settled=false;const hs=[],cs=[];
